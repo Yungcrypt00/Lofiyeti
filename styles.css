@@ -130,6 +130,7 @@ button { font: inherit; cursor: pointer; }
 .card p, .card li { color: var(--muted); line-height: 1.55; font-size: 14.5px; }
 .card ul { margin: 0; padding-left: 18px; }
 .muted { color: var(--muted); }
+.leaderboard-status { margin-top: 0; }
 .leaderboard { margin: 0; padding-left: 22px; }
 .leaderboard li { padding: 5px 0; color: var(--text); font-size: 15px; }
 .leaderboard li span { color: var(--muted); }

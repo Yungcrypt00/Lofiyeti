@@ -69,7 +69,8 @@
       </ul>
     </div>
     <div class="card">
-      <h3>Local leaderboard</h3>
+      <h3>Leaderboard</h3>
+      <p id="leaderboard-status" class="muted leaderboard-status" aria-live="polite">Local leaderboard. Live scores are unavailable right now.</p>
       <ol id="leaderboard" class="leaderboard"></ol>
       <p id="leaderboard-empty" class="muted">No scores yet. Be the first name on the mountain.</p>
       <button id="clear-scores" class="text-btn" type="button">Clear local scores</button>
@@ -85,7 +86,11 @@
     <p>Built by Cipher for CLAY Hackathon III. Original artwork drawn in code, inspired by winter yeti vibes.</p>
   </footer>
 </main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
 <script src="yeti-image.js"></script>
+<script src="leaderboard.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

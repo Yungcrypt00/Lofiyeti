@@ -18,7 +18,7 @@ Catch falling drops and dodge hazards. Use the game switcher at the top of the p
 - Missing a SUI drop breaks your combo streak.
 - **FUD bombs** and **red candles** cost one life. You start with 3 lives.
 - Fall speed and spawn rate increase as your score climbs.
-- Enter a name before playing to save your score on the local leaderboard (stored in your browser with localStorage, top 10 shown).
+- Enter a name before playing to save your score. The live global leaderboard updates in real time through Firebase, with local scores kept in your browser as a fallback. Top 10 shown.
 - After game over, use **Copy score** to copy a share message and challenge friends.
 
 ## Yeti Dash (dash.html)
@@ -33,8 +33,20 @@ An endless runner. The yeti runs automatically across a snowy Sui-blue landscape
 - **Obstacles:** ice spikes and snowmen (jump them) and low branches (slide under).
 - **Pickups:** SUI coins score 25, snowflakes score 10, both multiplied by your combo. Every 6 pickups in a row raises the multiplier, up to x6.
 - **Hearts and shield:** you start with 3 hearts. A shield pickup blocks one hit. Brief invincibility and screen shake follow every hit.
-- Distance also scores, speed rises as you run, and your best score plus a local top 10 leaderboard persist in localStorage.
+- Distance also scores, speed rises as you run, and your best score persists in localStorage. The live global leaderboard updates in real time through Firebase, with local scores kept as a fallback. Top 10 shown.
 - After game over, use **Copy score** to copy a share message and challenge friends.
+
+## Live leaderboard setup
+
+Both games use Firebase Realtime Database. Yeti Flurry scores are pushed to `yetiScores/flurry` and Yeti Dash scores to `yetiScores/dash` as `{name, score, ts}` entries. Each page listens to the top 10 scores with `orderByChild("score")` and `limitToLast(10)`, so the board updates in real time. If Firebase or the rules are unavailable, the panel honestly switches to the local leaderboard stored in the browser.
+
+Cipher must publish these Realtime Database rules in the Firebase console for the Study Arena project, keeping the existing StudyArena rooms rule:
+
+```json
+{"rules":{"rooms":{".read":true,".write":true},"yetiScores":{".read":true,".write":true}}}
+```
+
+Note: these are open demo rules. Anyone can read and write room data and leaderboard scores, so tighten them with Firebase Authentication and validation before using the board for prizes. Names are sanitized, scores above 1,000,000 are rejected by the client, and leaderboard names are rendered as text, not HTML.
 
 ## Run it
 
@@ -50,14 +62,14 @@ GitHub Pages ready: push this folder to a public repo and enable Pages on the br
 
 ## Tech
 
-- Static HTML, CSS, and JavaScript only. No dependencies, no build step.
+- Static HTML, CSS, and JavaScript. No build step. Firebase Realtime Database compat SDK loads from CDN for the live leaderboards.
 - Canvas rendering with an original yeti character drawn entirely in code (white fluffy yeti, blue hands and feet, goggles, scarf). No official artwork is used or copied.
 - Responsive layout with touch, mouse, and keyboard controls.
-- Pure game logic functions (combo multiplier, scoring, spawn mix, difficulty curves, collision, leaderboard sorting) are exported for Node unit tests when `app.js` is loaded outside the browser.
+- Pure game logic functions (combo multiplier, scoring, spawn mix, difficulty curves, collision, leaderboard sorting) are exported for Node unit tests when `app.js` is loaded outside the browser. Leaderboard sanitize, merge, and sort helpers in `leaderboard.js` are also exported for Node tests.
 
 ## Hackathon submission description (draft)
 
-**Yeti Flurry** is a winter arcade mini-game celebrating Lofi the Yeti and the Sui community. You play as a cute goggled yeti sliding across a snowy Sui mountain, catching glowing SUI drops and snowflakes while dodging FUD bombs and red candles raining from the sky. Chain catches to build a combo multiplier up to x8, protect your three lives, and survive as the flurry speeds up. It runs instantly in any browser on desktop and mobile, with keyboard, mouse, and touch controls, a local top 10 leaderboard, and one-tap score sharing to challenge friends. Built solo with vanilla HTML, CSS, and canvas JavaScript, with the official Lofi head as the player sprite and the world drawn in code. The roadmap brings it fully on-chain: Sui wallet connect for player identity and a Move-powered leaderboard so top scores live on Sui testnet, then mainnet.
+**Yeti Flurry** is a winter arcade mini-game celebrating Lofi the Yeti and the Sui community. You play as a cute goggled yeti sliding across a snowy Sui mountain, catching glowing SUI drops and snowflakes while dodging FUD bombs and red candles raining from the sky. Chain catches to build a combo multiplier up to x8, protect your three lives, and survive as the flurry speeds up. It runs instantly in any browser on desktop and mobile, with keyboard, mouse, and touch controls, a live global top 10 leaderboard with local fallback, and one-tap score sharing to challenge friends. Built solo with vanilla HTML, CSS, and canvas JavaScript, with the official Lofi head as the player sprite and the world drawn in code. The roadmap brings it fully on-chain: Sui wallet connect for player identity and a Move-powered leaderboard so top scores live on Sui testnet, then mainnet.
 
 ## Sui integration roadmap
 
@@ -74,5 +86,7 @@ GitHub Pages ready: push this folder to a public repo and enable Pages on the br
 - `dash.html` Yeti Dash page, HUD, overlay, touch controls, link back to Yeti Flurry
 - `dash.css` Yeti Dash theme, game switcher, touch controls
 - `dash.js` Yeti Dash runner engine, parallax, obstacles, pickups, leaderboard, share copy
+- `firebase-config.js` public Firebase web config for the live leaderboards
+- `leaderboard.js` shared Firebase live leaderboard, local fallback, name and score sanitizing, merge and sort helpers
 - `yeti-image.js` official Lofi head sprite as a transparent PNG data URI, loaded before both game scripts
 - `README.md` this file

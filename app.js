@@ -109,6 +109,7 @@ if (typeof document !== "undefined") {
     var nameInput = document.getElementById("player-name");
     var boardEl = document.getElementById("leaderboard");
     var boardEmpty = document.getElementById("leaderboard-empty");
+    var boardStatus = document.getElementById("leaderboard-status");
 
     var LS_BOARD = "yeti-flurry-leaderboard";
     var LS_NAME = "yeti-flurry-name";
@@ -171,10 +172,23 @@ if (typeof document !== "undefined") {
       } catch (e) { return []; }
     }
 
+    var liveBoard = window.YetiLeaderboard ? window.YetiLeaderboard.create({
+      game: "flurry",
+      boardEl: boardEl,
+      emptyEl: boardEmpty,
+      statusEl: boardStatus,
+      getLocalEntries: loadBoard
+    }) : null;
+
     function renderBoard() {
+      if (liveBoard) {
+        liveBoard.refreshLocal();
+        return;
+      }
       var board = sortLeaderboard(loadBoard());
       boardEl.innerHTML = "";
       boardEmpty.style.display = board.length ? "none" : "block";
+      if (boardStatus) boardStatus.textContent = "Local leaderboard. Live scores are unavailable right now.";
       board.forEach(function (entry, idx) {
         var li = document.createElement("li");
         var name = document.createElement("span");
@@ -190,11 +204,16 @@ if (typeof document !== "undefined") {
     }
 
     function saveScore() {
-      var name = (nameInput.value || "").trim() || "Anonymous Yeti";
+      var name = window.YetiLeaderboard
+        ? window.YetiLeaderboard.sanitizeName(nameInput.value)
+        : ((nameInput.value || "").trim() || "Anonymous Yeti");
+      nameInput.value = name;
       localStorage.setItem(LS_NAME, name);
+      var ts = Date.now();
       var board = loadBoard();
-      board.push({ name: name, score: score, combo: bestCombo, date: Date.now() });
+      board.push({ name: name, score: score, combo: bestCombo, date: ts, ts: ts });
       localStorage.setItem(LS_BOARD, JSON.stringify(sortLeaderboard(board)));
+      if (liveBoard) liveBoard.submit(name, score, ts);
       if (score > best) {
         best = score;
         localStorage.setItem(LS_BEST, String(best));
@@ -239,7 +258,7 @@ if (typeof document !== "undefined") {
       saveScore();
       panelTitle.textContent = "The flurry wins this time";
       panelText.textContent = "Final score " + score + " with a best combo of x" + bestCombo +
-        ". Your score is on the local leaderboard. Run it back and beat it.";
+        ". Your score is on the leaderboard. Run it back and beat it.";
       startBtn.textContent = "Play again";
       shareBtn.hidden = false;
       overlay.hidden = false;
@@ -781,7 +800,7 @@ if (typeof document !== "undefined") {
     });
 
     nameInput.addEventListener("change", function () {
-      localStorage.setItem(LS_NAME, nameInput.value.trim());
+      localStorage.setItem(LS_NAME, window.YetiLeaderboard ? window.YetiLeaderboard.sanitizeName(nameInput.value) : nameInput.value.trim());
     });
 
     renderBoard();

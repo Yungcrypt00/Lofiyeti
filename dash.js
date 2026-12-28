@@ -40,7 +40,7 @@ if (typeof document !== "undefined") {
   var el = {};
   ["score","distance","coins","combo","hearts","best","overlay","panel-title","panel-text",
    "player-name","start-btn","share-btn","share-feedback","leaderboard","leaderboard-empty",
-   "clear-scores","jump-btn","slide-btn","pause-btn"].forEach(function (id) {
+   "clear-scores","jump-btn","slide-btn","pause-btn","leaderboard-status"].forEach(function (id) {
     el[id] = document.getElementById(id);
   });
 
@@ -99,7 +99,9 @@ if (typeof document !== "undefined") {
     el.overlay.hidden = true;
     el["share-btn"].hidden = true;
     el["share-feedback"].textContent = "";
-    var name = el["player-name"].value.trim();
+    var name = window.YetiLeaderboard
+      ? window.YetiLeaderboard.sanitizeName(el["player-name"].value)
+      : el["player-name"].value.trim();
     if (name) localStorage.setItem("yeti-dash-name", name);
     lastTs = performance.now();
     cancelAnimationFrame(raf);
@@ -109,11 +111,17 @@ if (typeof document !== "undefined") {
     state = "over";
     var finalScore = score();
     if (finalScore > best) { best = finalScore; localStorage.setItem("yeti-dash-best", String(best)); }
-    var name = el["player-name"].value.trim() || "Anonymous Yeti";
+    var name = window.YetiLeaderboard
+      ? window.YetiLeaderboard.sanitizeName(el["player-name"].value)
+      : (el["player-name"].value.trim() || "Anonymous Yeti");
+    el["player-name"].value = name;
+    localStorage.setItem("yeti-dash-name", name);
+    var ts = Date.now();
     var scores = loadScores();
-    scores.push({ name: name, score: finalScore, meters: Math.floor(distance), coins: coins });
+    scores.push({ name: name, score: finalScore, meters: Math.floor(distance), coins: coins, ts: ts });
     localStorage.setItem("yeti-dash-scores", JSON.stringify(LOGIC.sortScores(scores)));
     renderLeaderboard();
+    if (liveBoard) liveBoard.submit(name, finalScore, ts);
     el["panel-title"].textContent = "Run over, " + name + ".";
     el["panel-text"].textContent = "You ran " + Math.floor(distance) + "m, collected " + coins +
       " SUI coins and scored " + finalScore + ". Best score: " + best + ". Run it back and beat the mountain.";
@@ -126,10 +134,30 @@ if (typeof document !== "undefined") {
     try { return JSON.parse(localStorage.getItem("yeti-dash-scores") || "[]"); }
     catch (e) { return []; }
   }
+  var liveBoard = window.YetiLeaderboard ? window.YetiLeaderboard.create({
+    game: "dash",
+    boardEl: el.leaderboard,
+    emptyEl: el["leaderboard-empty"],
+    statusEl: el["leaderboard-status"],
+    getLocalEntries: loadScores,
+    formatExtra: function (entry) {
+      return entry.meters || entry.coins
+        ? "(" + (entry.meters || 0) + "m, " + (entry.coins || 0) + " coins)"
+        : "";
+    }
+  }) : null;
+
   function renderLeaderboard() {
+    if (liveBoard) {
+      liveBoard.refreshLocal();
+      return;
+    }
     var scores = LOGIC.sortScores(loadScores());
     el.leaderboard.innerHTML = "";
     el["leaderboard-empty"].style.display = scores.length ? "none" : "";
+    if (el["leaderboard-status"]) {
+      el["leaderboard-status"].textContent = "Local leaderboard. Live scores are unavailable right now.";
+    }
     scores.forEach(function (s) {
       var li = document.createElement("li");
       li.textContent = s.name + " ";
