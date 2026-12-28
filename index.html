@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Yeti Flurry | CLAY Hackathon III</title>
+<meta name="description" content="Yeti Flurry is a browser mini-game for CLAY Hackathon III. Catch SUI drops and snowflakes, dodge FUD bombs and red candles, build combos, and climb the leaderboard.">
+<meta name="theme-color" content="#0b1e3a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%234da2ff'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3EY%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">Y</div>
+      <div>
+        <h1>Yeti Flurry</h1>
+        <p>CLAY Hackathon III mini-game</p>
+      </div>
+    </div>
+    <div class="hud" aria-label="Game status">
+      <div class="stat"><span>Score</span><strong id="score">0</strong></div>
+      <div class="stat"><span>Combo</span><strong id="combo">x1</strong></div>
+      <div class="stat"><span>Lives</span><strong id="lives">3</strong></div>
+      <div class="stat"><span>Best</span><strong id="best">0</strong></div>
+    </div>
+  </header>
+
+  <section class="game-wrap" aria-label="Yeti Flurry game area">
+    <canvas id="game" width="900" height="560" aria-label="Game canvas. Move the yeti left and right to catch falling drops and dodge hazards."></canvas>
+
+    <div id="overlay" class="overlay">
+      <div class="panel" role="dialog" aria-labelledby="panel-title" aria-describedby="panel-text">
+        <p class="eyebrow">Sui winter arcade</p>
+        <h2 id="panel-title">Catch the flurry. Dodge the FUD.</h2>
+        <p id="panel-text">Move Lofi with arrow keys, A and D, mouse, or touch drag. Catch SUI drops for points and snowflakes for combo. Avoid FUD bombs and red candles. Three hits and the run ends.</p>
+        <div class="legend" aria-label="How scoring works">
+          <span><i class="dot sui"></i>SUI drop +10</span>
+          <span><i class="dot snow"></i>Snowflake +5, combo up</span>
+          <span><i class="dot bomb"></i>FUD bomb, lose life</span>
+          <span><i class="dot candle"></i>Red candle, lose life</span>
+        </div>
+        <label class="name-label" for="player-name">Leaderboard name</label>
+        <input id="player-name" type="text" maxlength="18" placeholder="Your name" autocomplete="nickname">
+        <div class="actions">
+          <button id="start-btn" class="primary" type="button">Start game</button>
+          <button id="share-btn" class="ghost" type="button" hidden>Copy score</button>
+        </div>
+        <p id="share-feedback" class="feedback" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="below">
+    <div class="card">
+      <h3>How to play</h3>
+      <ul>
+        <li>Keyboard: left and right arrows, or A and D. Space pauses.</li>
+        <li>Mobile: drag anywhere on the game to slide the yeti.</li>
+        <li>Every 5 catches raises your combo multiplier, up to x8.</li>
+        <li>Missing a SUI drop breaks your combo. Hazards cost a life.</li>
+        <li>Speed and spawn rate rise as your score climbs.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Local leaderboard</h3>
+      <ol id="leaderboard" class="leaderboard"></ol>
+      <p id="leaderboard-empty" class="muted">No scores yet. Be the first name on the mountain.</p>
+      <button id="clear-scores" class="text-btn" type="button">Clear local scores</button>
+    </div>
+    <div class="card">
+      <h3>Built for CLAY</h3>
+      <p>Yeti Flurry is an original browser mini-game made for the CLAY Hackathon III mini-game track, celebrating the Lofi community and the Sui ecosystem. The roadmap adds Sui wallet connect and an on-chain leaderboard through a Move package.</p>
+      <p class="muted">Static HTML, CSS, and JavaScript. No build step. Ready for GitHub Pages.</p>
+    </div>
+  </section>
+
+  <footer>
+    <p>Built by Cipher for CLAY Hackathon III. Original artwork drawn in code, inspired by winter yeti vibes.</p>
+  </footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
