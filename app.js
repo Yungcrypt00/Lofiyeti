@@ -132,6 +132,24 @@ if (typeof document !== "undefined") {
 
     var yeti = { x: W / 2, y: H - 92, w: 104, h: 104, vx: 0, tilt: 0, blink: 0 };
 
+    var yetiImg = null, yetiReady = false;
+    if (typeof window !== "undefined" && window.YETI_IMAGE) {
+      yetiImg = new Image();
+      yetiImg.onload = function () { yetiReady = true; };
+      yetiImg.onerror = function () { yetiReady = false; };
+      yetiImg.src = window.YETI_IMAGE;
+      var mark = document.querySelector(".brand-mark");
+      if (mark) {
+        mark.innerHTML = "";
+        var logo = document.createElement("img");
+        logo.src = window.YETI_IMAGE; logo.alt = "Lofi the Yeti";
+        logo.style.width = "100%"; logo.style.height = "100%"; logo.style.objectFit = "contain";
+        mark.appendChild(logo);
+      }
+      var icon = document.querySelector('link[rel="icon"]');
+      if (icon) icon.href = window.YETI_IMAGE;
+    }
+
     var best = Number(localStorage.getItem(LS_BEST) || 0);
     bestEl.textContent = String(best);
     nameInput.value = localStorage.getItem(LS_NAME) || "";
@@ -459,6 +477,17 @@ if (typeof document !== "undefined") {
       ctx.fillStyle = "#3f8fe0";
       ctx.beginPath(); ctx.ellipse(-24, 50, 17, 10, 0, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.ellipse(24, 50, 17, 10, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Official Lofi head sprite (supplied by Cipher), code-drawn fallback below
+      if (yetiReady && yetiImg) {
+        var squash = 1 + Math.sin(performance.now() / 180) * 0.02;
+        ctx.save();
+        ctx.scale(2 - squash, squash);
+        ctx.drawImage(yetiImg, -62, -72, 124, 124);
+        ctx.restore();
+        ctx.restore();
+        return;
+      }
 
       // Body: fluffy white blob with scalloped edge
       ctx.fillStyle = "#ffffff";

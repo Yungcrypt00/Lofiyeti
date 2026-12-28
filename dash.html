@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Yeti Dash | CLAY Hackathon III</title>
+<meta name="description" content="Yeti Dash is an endless runner mini-game for CLAY Hackathon III. Jump ice spikes, slide under branches, collect SUI coins, grab shields, and run as far as you can.">
+<meta name="theme-color" content="#0b1e3a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%234da2ff'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3EY%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body>
+<main class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">Y</div>
+      <div>
+        <h1>Yeti Dash</h1>
+        <p>CLAY Hackathon III endless runner</p>
+      </div>
+    </div>
+    <div class="hud" aria-label="Game status">
+      <div class="stat"><span>Score</span><strong id="score">0</strong></div>
+      <div class="stat"><span>Distance</span><strong id="distance">0m</strong></div>
+      <div class="stat"><span>Coins</span><strong id="coins">0</strong></div>
+      <div class="stat"><span>Combo</span><strong id="combo">x1</strong></div>
+      <div class="stat"><span>Hearts</span><strong id="hearts">3</strong></div>
+      <div class="stat"><span>Best</span><strong id="best">0</strong></div>
+    </div>
+  </header>
+
+  <nav class="game-switch" aria-label="Choose game">
+    <a class="switch-link" href="index.html">Play Yeti Flurry, catch the drops</a>
+    <span class="switch-link active" aria-current="page">Yeti Dash, endless runner</span>
+  </nav>
+
+  <section class="game-wrap" aria-label="Yeti Dash game area">
+    <canvas id="game" width="960" height="540" aria-label="Game canvas. The yeti runs automatically. Jump obstacles, slide under branches, and collect SUI coins."></canvas>
+
+    <div id="overlay" class="overlay">
+      <div class="panel" role="dialog" aria-labelledby="panel-title" aria-describedby="panel-text">
+        <p class="eyebrow">Sui winter runner</p>
+        <h2 id="panel-title">Run the mountain. Chase the SUI.</h2>
+        <p id="panel-text">Jump ice spikes and snowmen, slide under low branches, and collect SUI coins and snowflakes. Press jump again in the air for a double jump. Grab a shield to survive one extra hit. Speed rises the farther you run.</p>
+        <div class="legend" aria-label="How scoring works">
+          <span><i class="dot coin"></i>SUI coin +25</span>
+          <span><i class="dot snow"></i>Snowflake +10</span>
+          <span><i class="dot shield"></i>Shield blocks a hit</span>
+          <span><i class="dot hazard"></i>Obstacle, lose a heart</span>
+        </div>
+        <label class="name-label" for="player-name">Leaderboard name</label>
+        <input id="player-name" type="text" maxlength="18" placeholder="Your name" autocomplete="nickname">
+        <div class="actions">
+          <button id="start-btn" class="primary" type="button">Start run</button>
+          <button id="share-btn" class="ghost" type="button" hidden>Copy score</button>
+        </div>
+        <p id="share-feedback" class="feedback" aria-live="polite"></p>
+      </div>
+    </div>
+
+    <div class="touch-controls" aria-label="Touch controls">
+      <button id="slide-btn" type="button" aria-label="Slide">Slide</button>
+      <button id="pause-btn" type="button" aria-label="Pause or resume">Pause</button>
+      <button id="jump-btn" type="button" aria-label="Jump">Jump</button>
+    </div>
+  </section>
+
+  <section class="below">
+    <div class="card">
+      <h3>How to play</h3>
+      <ul>
+        <li>Jump: Space, W, up arrow, tap, or the Jump button. Press again mid-air to double jump.</li>
+        <li>Slide: S, down arrow, swipe down, or the Slide button. Slide under low branches.</li>
+        <li>Pause: P or the Pause button. Restart from the game over panel.</li>
+        <li>Every 6 pickups in a row raises your combo multiplier, up to x6.</li>
+        <li>You have 3 hearts. A shield pickup blocks one hit. Brief invincibility follows every hit.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Local leaderboard</h3>
+      <ol id="leaderboard" class="leaderboard"></ol>
+      <p id="leaderboard-empty" class="muted">No runs yet. Be the first name on the mountain.</p>
+      <button id="clear-scores" class="text-btn" type="button">Clear local scores</button>
+    </div>
+    <div class="card">
+      <h3>Built for CLAY</h3>
+      <p>Yeti Dash is an original endless runner made for the CLAY Hackathon III mini-game track, celebrating the Lofi community and the Sui ecosystem. Pair it with Yeti Flurry for a two-game winter arcade.</p>
+      <p class="muted">Static HTML, CSS, and JavaScript. No build step. Ready for GitHub Pages.</p>
+    </div>
+  </section>
+
+  <footer>
+    <p>Built by Cipher for CLAY Hackathon III. Original artwork drawn in code, inspired by winter yeti vibes.</p>
+  </footer>
+</main>
+<script src="yeti-image.js"></script>
+<script src="dash.js"></script>
+</body>
+</html>

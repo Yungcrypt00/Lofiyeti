@@ -1,10 +1,14 @@
-# Yeti Flurry
+# Yeti Flurry and Yeti Dash
 
-A polished browser mini-game built for **CLAY Hackathon III** (Lofi the Yeti, Sui Network), mini-game track.
+Two polished browser mini-games built for **CLAY Hackathon III** (Lofi the Yeti, Sui Network), mini-game track. Both star the official Lofi head sprite supplied by Cipher, with a code-drawn fallback if the image fails to load.
 
-Catch the flurry. Dodge the FUD.
+Catch the flurry. Dodge the FUD. Then dash the mountain.
 
-## How to play
+## Yeti Flurry (index.html)
+
+Catch falling drops and dodge hazards. Use the game switcher at the top of the page to jump to Yeti Dash.
+
+### How to play
 
 - Move the yeti left and right to catch falling items.
 - **Keyboard:** left and right arrow keys, or A and D. Space pauses and resumes.
@@ -15,6 +19,21 @@ Catch the flurry. Dodge the FUD.
 - **FUD bombs** and **red candles** cost one life. You start with 3 lives.
 - Fall speed and spawn rate increase as your score climbs.
 - Enter a name before playing to save your score on the local leaderboard (stored in your browser with localStorage, top 10 shown).
+- After game over, use **Copy score** to copy a share message and challenge friends.
+
+## Yeti Dash (dash.html)
+
+An endless runner. The yeti runs automatically across a snowy Sui-blue landscape with parallax mountains, pines, and falling snow. Use the game switcher to return to Yeti Flurry.
+
+### How to play
+
+- **Jump:** Space, W, up arrow, tap, or the Jump button. Press jump again in the air for a double jump.
+- **Slide:** S, down arrow, swipe down, or the Slide button. Slide under low branches. Sliding in the air slams you down fast.
+- **Pause:** P, Escape, or the Pause button.
+- **Obstacles:** ice spikes and snowmen (jump them) and low branches (slide under).
+- **Pickups:** SUI coins score 25, snowflakes score 10, both multiplied by your combo. Every 6 pickups in a row raises the multiplier, up to x6.
+- **Hearts and shield:** you start with 3 hearts. A shield pickup blocks one hit. Brief invincibility and screen shake follow every hit.
+- Distance also scores, speed rises as you run, and your best score plus a local top 10 leaderboard persist in localStorage.
 - After game over, use **Copy score** to copy a share message and challenge friends.
 
 ## Run it
@@ -38,7 +57,7 @@ GitHub Pages ready: push this folder to a public repo and enable Pages on the br
 
 ## Hackathon submission description (draft)
 
-**Yeti Flurry** is a winter arcade mini-game celebrating Lofi the Yeti and the Sui community. You play as a cute goggled yeti sliding across a snowy Sui mountain, catching glowing SUI drops and snowflakes while dodging FUD bombs and red candles raining from the sky. Chain catches to build a combo multiplier up to x8, protect your three lives, and survive as the flurry speeds up. It runs instantly in any browser on desktop and mobile, with keyboard, mouse, and touch controls, a local top 10 leaderboard, and one-tap score sharing to challenge friends. Built solo with vanilla HTML, CSS, and canvas JavaScript, with all artwork drawn in code. The roadmap brings it fully on-chain: Sui wallet connect for player identity and a Move-powered leaderboard so top scores live on Sui testnet, then mainnet.
+**Yeti Flurry** is a winter arcade mini-game celebrating Lofi the Yeti and the Sui community. You play as a cute goggled yeti sliding across a snowy Sui mountain, catching glowing SUI drops and snowflakes while dodging FUD bombs and red candles raining from the sky. Chain catches to build a combo multiplier up to x8, protect your three lives, and survive as the flurry speeds up. It runs instantly in any browser on desktop and mobile, with keyboard, mouse, and touch controls, a local top 10 leaderboard, and one-tap score sharing to challenge friends. Built solo with vanilla HTML, CSS, and canvas JavaScript, with the official Lofi head as the player sprite and the world drawn in code. The roadmap brings it fully on-chain: Sui wallet connect for player identity and a Move-powered leaderboard so top scores live on Sui testnet, then mainnet.
 
 ## Sui integration roadmap
 
@@ -49,7 +68,11 @@ GitHub Pages ready: push this folder to a public repo and enable Pages on the br
 
 ## Files
 
-- `index.html` page structure, HUD, overlay, leaderboard
-- `styles.css` Sui-blue winter theme, responsive layout
-- `app.js` game engine, canvas artwork, input, leaderboard, share copy
+- `index.html` Yeti Flurry page, HUD, overlay, leaderboard, link to Yeti Dash
+- `styles.css` Yeti Flurry theme and game switcher
+- `app.js` Yeti Flurry engine, sprite drawing with fallback, input, leaderboard, share copy
+- `dash.html` Yeti Dash page, HUD, overlay, touch controls, link back to Yeti Flurry
+- `dash.css` Yeti Dash theme, game switcher, touch controls
+- `dash.js` Yeti Dash runner engine, parallax, obstacles, pickups, leaderboard, share copy
+- `yeti-image.js` official Lofi head sprite as a transparent PNG data URI, loaded before both game scripts
 - `README.md` this file

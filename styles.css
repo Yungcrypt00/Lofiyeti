@@ -150,3 +150,12 @@ footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 2
 @media (prefers-reduced-motion: reduce) {
   .primary { transition: none; }
 }
+.game-switch { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; }
+.switch-link {
+  display: inline-flex; align-items: center; padding: 11px 18px;
+  border-radius: 999px; border: 1px solid var(--line);
+  background: rgba(255,255,255,0.07); color: var(--text);
+  font-weight: 700; font-size: 14.5px; text-decoration: none;
+}
+a.switch-link:hover { border-color: var(--sui); }
+.switch-link.active { background: linear-gradient(135deg, var(--sui-2), var(--sui)); color: #04122a; border-color: transparent; }
