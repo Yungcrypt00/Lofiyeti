@@ -135,6 +135,16 @@ function yetiSortEntries(entries) {
     }).slice(0, 10);
 }
 
+var YETI_RECOVERY_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+function yetiFormatRecoveryCode(raw) {
+  var clean = String(raw == null ? "" : raw).toUpperCase().replace(/[^A-Z0-9]/g, "");
+  var groups = [];
+  for (var i = 0; i < clean.length; i += 4) groups.push(clean.slice(i, i + 4));
+  return groups.join("-");
+}
+function yetiNormalizeRecoveryCode(code) {
+  return String(code == null ? "" : code).toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
 function yetiValidateUsername(name) {
   var clean = String(name == null ? "" : name).trim();
   if (!/^[A-Za-z0-9_]{3,18}$/.test(clean)) {
@@ -184,7 +194,9 @@ var YetiLeaderboardLogic = {
   filterBoundEntries: yetiFilterBoundEntries,
   isReservedName: yetiIsReservedName,
   nameKey: yetiNameKey,
-  compactNameKey: yetiCompactNameKey
+  compactNameKey: yetiCompactNameKey,
+  formatRecoveryCode: yetiFormatRecoveryCode,
+  normalizeRecoveryCode: yetiNormalizeRecoveryCode
 };
 
 if (typeof module !== "undefined" && module.exports) {
@@ -328,6 +340,13 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     var inputEl = null;
     var statusEl = null;
     var buttonEl = null;
+    var recoveryBoxEl = null;
+    var recoveryCodeEl = null;
+    var generateBtnEl = null;
+    var reclaimBoxEl = null;
+    var reclaimNameEl = null;
+    var reclaimCodeEl = null;
+    var LS_ATTEMPTS = "yeti-recovery-attempts";
 
     function deviceId() {
       var id = null;
@@ -372,6 +391,174 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       if (buttonEl) buttonEl.textContent = reg ? "Change username" : "Claim username";
       if (reg) setStatus("Registered as " + reg.displayName + ". This name is yours on this device.");
       else setStatus("Claim a unique username to play and rank globally. One name, one player.");
+      updateGenerateButton();
+    }
+
+    function generateRecoveryCode() {
+      var bytes = new Uint8Array(20);
+      if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(bytes);
+      } else {
+        for (var i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+      }
+      var raw = "";
+      for (var j = 0; j < bytes.length; j++) {
+        raw += YETI_RECOVERY_ALPHABET[bytes[j] % YETI_RECOVERY_ALPHABET.length];
+      }
+      return yetiFormatRecoveryCode(raw);
+    }
+    function hashRecoveryCode(normalized, code) {
+      var text = normalized + ":" + yetiNormalizeRecoveryCode(code);
+      if (!(window.crypto && window.crypto.subtle && window.TextEncoder)) {
+        return Promise.reject(new Error("Secure hashing unavailable"));
+      }
+      return window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))
+        .then(function (buffer) {
+          return Array.prototype.map.call(new Uint8Array(buffer), function (b) {
+            return ("0" + b.toString(16)).slice(-2);
+          }).join("");
+        });
+    }
+    function showRecoveryCode(code) {
+      if (!recoveryBoxEl || !recoveryCodeEl) return;
+      recoveryCodeEl.textContent = code;
+      recoveryBoxEl.style.display = "";
+      recoveryBoxEl.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+    function hideRecoveryCode() {
+      if (recoveryCodeEl) recoveryCodeEl.textContent = "";
+      if (recoveryBoxEl) recoveryBoxEl.style.display = "none";
+    }
+    function recoveryAttempts() {
+      try {
+        var list = JSON.parse(localStorage.getItem(LS_ATTEMPTS) || "[]");
+        var cutoff = Date.now() - 10 * 60 * 1000;
+        return (Array.isArray(list) ? list : []).filter(function (ts) { return ts > cutoff; });
+      } catch (e) { return []; }
+    }
+    function recordRecoveryAttempt() {
+      var list = recoveryAttempts();
+      list.push(Date.now());
+      try { localStorage.setItem(LS_ATTEMPTS, JSON.stringify(list)); } catch (e) {}
+      return list;
+    }
+    function clearRecoveryAttempts() {
+      try { localStorage.removeItem(LS_ATTEMPTS); } catch (e) {}
+    }
+    function updateGenerateButton() {
+      if (!generateBtnEl) return;
+      var reg = getRegistered();
+      generateBtnEl.style.display = reg ? "" : "none";
+      if (!reg) return;
+      var databaseRef = database();
+      if (!databaseRef) { generateBtnEl.textContent = "Generate recovery code"; return; }
+      databaseRef.ref("yetiScores/usernames/" + reg.normalized).once("value")
+        .then(function (snap) {
+          var value = snap.val();
+          if (value && value.deviceId !== deviceId()) {
+            setRegistered(null);
+            refreshUi();
+            setStatus(reg.displayName + " was recovered on another device. Claim a name or recover it here with your recovery code.");
+            return;
+          }
+          generateBtnEl.textContent = value && value.recoveryHash
+            ? "Rotate recovery code" : "Generate recovery code";
+        }).catch(function () {});
+    }
+    function generateForRegistered() {
+      var reg = getRegistered();
+      var databaseRef = database();
+      if (!reg || !databaseRef) { setStatus("Claim a username first."); return Promise.resolve(false); }
+      var code = generateRecoveryCode();
+      if (generateBtnEl) generateBtnEl.disabled = true;
+      return hashRecoveryCode(reg.normalized, code).then(function (hash) {
+        return databaseRef.ref("yetiScores/usernames/" + reg.normalized)
+          .transaction(function (current) {
+            if (!current || current.deviceId !== deviceId()) return undefined;
+            var next = {};
+            Object.keys(current).forEach(function (key) { next[key] = current[key]; });
+            next.recoveryHash = hash;
+            return next;
+          });
+      }).then(function (result) {
+        if (result.committed) {
+          showRecoveryCode(code);
+          setStatus("Recovery code generated for " + reg.displayName + ". Save it now, it will not be shown again.");
+          updateGenerateButton();
+          return true;
+        }
+        setStatus("Could not generate a recovery code. This device may no longer own the name.");
+        return false;
+      }).catch(function () {
+        setStatus("Recovery code generation failed. Check connection and try again.");
+        return false;
+      }).then(function (ok) {
+        if (generateBtnEl) generateBtnEl.disabled = false;
+        return ok;
+      });
+    }
+    function reclaim(rawName, rawCode) {
+      var check = yetiValidateUsername(rawName);
+      if (!check.ok) { setStatus(check.error); return Promise.resolve(false); }
+      if (yetiNormalizeRecoveryCode(rawCode).length < 16) {
+        setStatus("Enter the full recovery code for " + check.displayName + ".");
+        return Promise.resolve(false);
+      }
+      var attempts = recoveryAttempts();
+      if (attempts.length >= 5) {
+        var waitMin = Math.max(1, Math.ceil((attempts[0] + 10 * 60 * 1000 - Date.now()) / 60000));
+        setStatus("Too many recovery attempts. Try again in about " + waitMin + " minute" + (waitMin === 1 ? "" : "s") + ".");
+        return Promise.resolve(false);
+      }
+      var databaseRef = database();
+      if (!databaseRef) { setStatus("Live recovery is unavailable right now. Check connection and retry."); return Promise.resolve(false); }
+      var ref = databaseRef.ref("yetiScores/usernames/" + check.normalized);
+      setStatus("Checking recovery code for " + check.displayName + "...");
+      return Promise.all([ref.once("value"), hashRecoveryCode(check.normalized, rawCode)])
+        .then(function (results) {
+          var current = results[0].val();
+          var hash = results[1];
+          if (!current || !current.recoveryHash) {
+            recordRecoveryAttempt();
+            setStatus("No recovery code is set for " + check.displayName + ". It can only be generated on the device that owns the name.");
+            return false;
+          }
+          if (hash !== current.recoveryHash) {
+            var list = recordRecoveryAttempt();
+            setStatus("Wrong recovery code for " + check.displayName + ". " +
+              Math.max(0, 5 - list.length) + " attempt" + (5 - list.length === 1 ? "" : "s") + " left before a pause.");
+            return false;
+          }
+          var newCode = generateRecoveryCode();
+          return hashRecoveryCode(check.normalized, newCode).then(function (newHash) {
+            return ref.transaction(function (latest) {
+              if (!latest || latest.recoveryHash !== hash) return undefined;
+              var next = {};
+              Object.keys(latest).forEach(function (key) { next[key] = latest[key]; });
+              next.deviceId = deviceId();
+              next.recoveryHash = newHash;
+              next.recoveredAt = Date.now();
+              return next;
+            }).then(function (result) {
+              if (!result.committed) {
+                setStatus("Recovery failed because the name changed during the attempt. Try again.");
+                return false;
+              }
+              clearRecoveryAttempts();
+              var value = result.snapshot.val();
+              setRegistered({ displayName: value.displayName || check.displayName, normalized: check.normalized });
+              if (inputEl) inputEl.value = value.displayName || check.displayName;
+              if (reclaimCodeEl) reclaimCodeEl.value = "";
+              refreshUi();
+              showRecoveryCode(newCode);
+              setStatus("Recovered " + check.displayName + " on this device. Save your new recovery code now, the old one no longer works.");
+              return true;
+            });
+          });
+        }).catch(function () {
+          setStatus("Recovery failed. Check connection and try again.");
+          return false;
+        });
     }
     function claim(rawName) {
       var check = yetiValidateUsername(rawName);
@@ -383,7 +570,11 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       if (buttonEl) buttonEl.disabled = true;
       setStatus("Checking if " + check.displayName + " is available...");
       var ref = databaseRef.ref("yetiScores/usernames/" + check.normalized);
-      return Promise.all([
+      var candidateCode = generateRecoveryCode();
+      var candidateHash = null;
+      return hashRecoveryCode(check.normalized, candidateCode).then(function (hash) {
+        candidateHash = hash;
+        return Promise.all([
         ref.once("value"),
         databaseRef.ref("yetiScores/flurry").once("value"),
         databaseRef.ref("yetiScores/dash").once("value"),
@@ -408,11 +599,14 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         if (!allowed) return { committed: false, snapshot: null, blocked: true };
         return ref.transaction(function (current) {
           if (current === null || current.deviceId === myDevice) {
-            return {
+            var next = {
               displayName: check.displayName,
               deviceId: myDevice,
-              createdAt: (current && current.createdAt) || Date.now()
+              createdAt: (current && current.createdAt) || Date.now(),
+              recoveryHash: (current && current.recoveryHash) || candidateHash
             };
+            if (current && current.recoveredAt) next.recoveredAt = current.recoveredAt;
+            return next;
           }
           return undefined; /* abort: taken by another device */
         });
@@ -429,17 +623,27 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
             }).catch(function () {});
           }
           refreshUi();
-          setStatus("Registered as " + check.displayName + ". This name is yours on this device.");
+          if (value.recoveryHash === candidateHash) {
+            showRecoveryCode(candidateCode);
+            setStatus("Registered as " + check.displayName + ". Save your recovery code now, it will not be shown again.");
+          } else {
+            setStatus("Registered as " + check.displayName + ". This name is yours on this device.");
+          }
           return true;
         }
         setStatus(check.displayName + " is already taken by another player. Pick a different name.");
         return false;
+        }).catch(function () {
+          setStatus("Registration failed. Check connection and try again.");
+          return false;
+        }).then(function (ok) {
+          if (buttonEl) buttonEl.disabled = false;
+          return ok;
+        });
       }).catch(function () {
-        setStatus("Registration failed. Check connection and try again.");
-        return false;
-      }).then(function (ok) {
         if (buttonEl) buttonEl.disabled = false;
-        return ok;
+        setStatus("Secure recovery code generation is unavailable in this browser. Try a current browser over HTTPS.");
+        return false;
       });
     }
     function promptRegister() {
@@ -472,6 +676,81 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       inputEl.parentNode.insertBefore(row, inputEl.nextSibling);
       row.appendChild(buttonEl);
       row.parentNode.insertBefore(statusEl, row.nextSibling);
+      recoveryBoxEl = document.createElement("div");
+      recoveryBoxEl.className = "recovery-box";
+      recoveryBoxEl.style.display = "none";
+      var recoveryTitle = document.createElement("p");
+      recoveryTitle.className = "recovery-title";
+      recoveryTitle.textContent = "Your recovery code. Save it now, it will not be shown again. Anyone with this code can reclaim your username.";
+      recoveryCodeEl = document.createElement("code");
+      recoveryCodeEl.className = "recovery-code";
+      var copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "ghost recovery-btn";
+      copyBtn.textContent = "Copy recovery code";
+      copyBtn.addEventListener("click", function () {
+        var code = recoveryCodeEl.textContent;
+        if (!code) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).then(function () {
+            copyBtn.textContent = "Copied";
+          }).catch(function () { copyBtn.textContent = "Copy failed, save it manually"; });
+        } else {
+          copyBtn.textContent = "Save it manually";
+        }
+      });
+      var savedBtn = document.createElement("button");
+      savedBtn.type = "button";
+      savedBtn.className = "ghost recovery-btn";
+      savedBtn.textContent = "I saved it";
+      savedBtn.addEventListener("click", hideRecoveryCode);
+      recoveryBoxEl.appendChild(recoveryTitle);
+      recoveryBoxEl.appendChild(recoveryCodeEl);
+      recoveryBoxEl.appendChild(copyBtn);
+      recoveryBoxEl.appendChild(savedBtn);
+      statusEl.parentNode.insertBefore(recoveryBoxEl, statusEl.nextSibling);
+
+      generateBtnEl = document.createElement("button");
+      generateBtnEl.type = "button";
+      generateBtnEl.className = "ghost username-claim-btn recovery-generate-btn";
+      generateBtnEl.textContent = "Generate recovery code";
+      generateBtnEl.addEventListener("click", generateForRegistered);
+      recoveryBoxEl.parentNode.insertBefore(generateBtnEl, recoveryBoxEl.nextSibling);
+
+      var reclaimToggle = document.createElement("button");
+      reclaimToggle.type = "button";
+      reclaimToggle.className = "ghost username-claim-btn recovery-toggle-btn";
+      reclaimToggle.textContent = "Recover username on this device";
+      generateBtnEl.parentNode.insertBefore(reclaimToggle, generateBtnEl.nextSibling);
+
+      reclaimBoxEl = document.createElement("div");
+      reclaimBoxEl.className = "recovery-box reclaim-box";
+      reclaimBoxEl.style.display = "none";
+      reclaimNameEl = document.createElement("input");
+      reclaimNameEl.type = "text";
+      reclaimNameEl.maxLength = 18;
+      reclaimNameEl.placeholder = "Username to recover";
+      reclaimNameEl.autocomplete = "nickname";
+      reclaimCodeEl = document.createElement("input");
+      reclaimCodeEl.type = "text";
+      reclaimCodeEl.placeholder = "Recovery code";
+      reclaimCodeEl.autocomplete = "off";
+      var reclaimBtn = document.createElement("button");
+      reclaimBtn.type = "button";
+      reclaimBtn.className = "ghost username-claim-btn";
+      reclaimBtn.textContent = "Recover with code";
+      reclaimBtn.addEventListener("click", function () {
+        reclaim(reclaimNameEl.value, reclaimCodeEl.value);
+      });
+      reclaimBoxEl.appendChild(reclaimNameEl);
+      reclaimBoxEl.appendChild(reclaimCodeEl);
+      reclaimBoxEl.appendChild(reclaimBtn);
+      reclaimToggle.parentNode.insertBefore(reclaimBoxEl, reclaimToggle.nextSibling);
+      reclaimToggle.addEventListener("click", function () {
+        reclaimBoxEl.style.display = reclaimBoxEl.style.display === "none" ? "" : "none";
+        if (reclaimBoxEl.style.display === "") reclaimNameEl.focus();
+      });
+
       buttonEl.addEventListener("click", function () { claim(inputEl.value); });
       inputEl.addEventListener("keydown", function (event) {
         if (event.key === "Enter") { event.preventDefault(); claim(inputEl.value); }
@@ -489,7 +768,9 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       promptRegister: promptRegister,
       requireRegistered: requireRegistered,
       validate: yetiValidateUsername,
-      deviceId: deviceId
+      deviceId: deviceId,
+      reclaim: reclaim,
+      generateRecoveryCode: generateForRegistered
     };
   })();
 }
