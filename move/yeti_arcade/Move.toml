@@ -1,0 +1,10 @@
+[package]
+name = "yeti_arcade"
+edition = "2024"
+license = "MIT"
+authors = ["Cipher"]
+
+[dependencies]
+
+[addresses]
+yeti_arcade = "0x0"

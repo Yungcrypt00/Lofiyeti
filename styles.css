@@ -170,3 +170,6 @@ a.switch-link:hover { border-color: var(--sui); }
 .recovery-btn { width: 100%; margin-top: 6px; }
 .recovery-generate-btn, .recovery-toggle-btn { margin-top: 8px; }
 .reclaim-box input { width: 100%; margin-bottom: 8px; box-sizing: border-box; }
+
+.sui-leaderboard li { display: flex; justify-content: space-between; gap: 12px; }
+.sui-leaderboard strong { color: var(--sui-2); }

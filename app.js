@@ -256,6 +256,7 @@ if (typeof document !== "undefined") {
     function gameOver() {
       state = "over";
       saveScore();
+      if (window.YetiSui) window.YetiSui.setLastScore("flurry", score, nameInput.value);
       panelTitle.textContent = "The flurry wins this time";
       panelText.textContent = "Final score " + score + " with a best combo of x" + bestCombo +
         ". Your score is on the leaderboard. Run it back and beat it.";

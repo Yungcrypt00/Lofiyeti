@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%234da2ff'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3EY%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="dash.css?v=rec1">
 </head>
-<body>
+<body data-game="dash">
 <main class="shell">
   <header class="topbar">
     <div class="brand">
@@ -84,8 +84,18 @@
       <button id="clear-scores" class="text-btn" type="button">Clear local scores</button>
     </div>
     <div class="card">
+      <h3>On-chain top 10 (Sui testnet)</h3>
+      <p id="sui-status" class="muted leaderboard-status" aria-live="polite">Loading anchored scores from Sui testnet...</p>
+      <ol id="sui-leaderboard" class="leaderboard sui-leaderboard"></ol>
+      <p class="muted">Optional anchoring: proves who claimed what score and when, not that the run was legitimate. The live global leaderboard above stays primary.</p>
+      <div class="actions">
+        <button id="sui-connect" class="ghost" type="button" hidden>Connect Sui wallet</button>
+        <button id="sui-anchor" class="primary" type="button" hidden>Anchor score on Sui testnet</button>
+      </div>
+    </div>
+    <div class="card">
       <h3>Built for CLAY</h3>
-      <p>Yeti Arcade is an original two-game browser arcade made for the CLAY Hackathon III mini-game track, celebrating the Lofi community and the Sui ecosystem. Play Yeti Flurry and Yeti Dash, claim a unique username, and climb the live global leaderboards. The roadmap adds Sui wallet connect and an on-chain leaderboard through a Move package.</p>
+      <p>Yeti Arcade is an original two-game browser arcade made for the CLAY Hackathon III mini-game track, celebrating the Lofi community and the Sui ecosystem. Play Yeti Flurry and Yeti Dash, claim a unique username, and climb the live global leaderboards. Scores can also be anchored on Sui testnet through a Move leaderboard package, with wallet connect for players who want an on-chain record.</p>
     </div>
   </section>
 
@@ -99,5 +109,7 @@
 <script src="yeti-image.js"></script>
 <script src="leaderboard.js?v=jack1"></script>
 <script src="dash.js?v=rank1"></script>
+<script src="sui-config.js?v=sui1"></script>
+<script src="sui.js?v=sui1" defer></script>
 </body>
 </html>

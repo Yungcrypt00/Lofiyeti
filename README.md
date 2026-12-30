@@ -90,3 +90,20 @@ GitHub Pages ready: push this folder to a public repo and enable Pages on the br
 - `leaderboard.js` shared Firebase live leaderboard, local fallback, name and score sanitizing, merge and sort helpers
 - `yeti-image.js` official Lofi head sprite as a transparent PNG data URI, loaded before both game scripts
 - `README.md` this file
+
+## Sui testnet anchored scores (live)
+
+Move package `yeti_arcade::leaderboard` is published on Sui testnet. One shared
+Leaderboard object per game keeps a top 10 with personal best per address and
+emits ScoreSubmitted events. The site reads the on-chain board with no wallet
+needed. Players with a desktop Sui wallet on testnet can anchor a finished run.
+Anchoring proves who claimed what score and when. It does not prove the run was
+legitimate. The Firebase live global leaderboard stays primary.
+
+- Package: `0x6197b822dded418f6d581c7b8c2a82765160c299a7c7e4f2c099b33caafa4717`
+  https://suiscan.xyz/testnet/package/0x6197b822dded418f6d581c7b8c2a82765160c299a7c7e4f2c099b33caafa4717
+- Flurry board: `0x6bef978c2acde657ce4c8bd4a015afdb1577c86b1c868995fc7cb1b356bc340c`
+- Dash board: `0x258f1413de7a00727521b3fd71d03da2b9fd45bf4b4369a0e8070a729b3df47a`
+- Publish tx: https://suiscan.xyz/testnet/tx/5m2bNGihanAUSZmDhpmsZNUTZ15n3wA1CtRs1P6Q9mZQ
+- First anchored score tx: https://suiscan.xyz/testnet/tx/FhQo3MM83XFiQzt2VyCqgowodgdnmegca9zazFT19emG
+- Move source: `move/yeti_arcade/sources/leaderboard.move`

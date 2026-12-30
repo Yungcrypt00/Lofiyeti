@@ -123,6 +123,7 @@ if (typeof document !== "undefined") {
     localStorage.setItem("yeti-dash-scores", JSON.stringify(LOGIC.sortScores(scores)));
     renderLeaderboard();
     if (liveBoard) liveBoard.submit(name, finalScore, ts);
+    if (window.YetiSui) window.YetiSui.setLastScore("dash", finalScore, name);
     el["panel-title"].textContent = "Run over, " + name + ".";
     el["panel-text"].textContent = "You ran " + Math.floor(distance) + "m, collected " + coins +
       " SUI coins and scored " + finalScore + ". Best score: " + best + ". Run it back and beat the mountain.";
