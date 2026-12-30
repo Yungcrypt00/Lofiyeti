@@ -93,6 +93,7 @@ if (typeof document !== "undefined") {
   }
 
   function start() {
+    if (window.YetiUsername && !window.YetiUsername.requireRegistered()) return;
     reset();
     player.pickupScore = 0;
     state = "playing";
@@ -593,10 +594,7 @@ if (typeof document !== "undefined") {
 
   // input
   document.addEventListener("keydown", function (e) {
-    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) {
-      if (e.key === "Enter") start();
-      return;
-    }
+    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
     if (e.key === " " || e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
       e.preventDefault();
       if (state === "ready" || state === "over") start(); else jump();

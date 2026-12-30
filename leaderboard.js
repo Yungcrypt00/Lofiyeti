@@ -297,7 +297,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       }
       if (buttonEl) buttonEl.textContent = reg ? "Change username" : "Claim username";
       if (reg) setStatus("Registered as " + reg.displayName + ". This name is yours on this device.");
-      else setStatus("Claim a unique username to post scores. One name, one player.");
+      else setStatus("Claim a unique username to play and rank globally. One name, one player.");
     }
     function claim(rawName) {
       var check = yetiValidateUsername(rawName);
@@ -345,8 +345,13 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     }
     function promptRegister() {
       refreshUi();
-      setStatus("Claim a unique username first, then your score can post to the live leaderboard.");
-      if (inputEl) { inputEl.focus(); inputEl.scrollIntoView({ block: "center" }); }
+      setStatus("Claim a unique username to play and rank globally. One name, one player.");
+      if (inputEl) { inputEl.scrollIntoView({ block: "center", behavior: "smooth" }); inputEl.focus({ preventScroll: true }); }
+    }
+    function requireRegistered() {
+      if (getRegistered()) return true;
+      promptRegister();
+      return false;
     }
     function init() {
       inputEl = document.getElementById("player-name");
@@ -383,6 +388,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       getRegistered: getRegistered,
       claim: claim,
       promptRegister: promptRegister,
+      requireRegistered: requireRegistered,
       validate: yetiValidateUsername,
       deviceId: deviceId
     };

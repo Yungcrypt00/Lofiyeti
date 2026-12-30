@@ -245,6 +245,7 @@ if (typeof document !== "undefined") {
     }
 
     function startGame() {
+      if (window.YetiUsername && !window.YetiUsername.requireRegistered()) return;
       resetGame();
       state = "playing";
       overlay.hidden = true;
@@ -749,6 +750,7 @@ if (typeof document !== "undefined") {
     });
 
     document.addEventListener("keydown", function (e) {
+      if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
       var k = e.key.toLowerCase();
       if (k === "arrowleft" || k === "a") { keys.left = true; e.preventDefault(); }
       if (k === "arrowright" || k === "d") { keys.right = true; e.preventDefault(); }
