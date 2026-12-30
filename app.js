@@ -189,14 +189,13 @@ if (typeof document !== "undefined") {
       boardEl.innerHTML = "";
       boardEmpty.style.display = board.length ? "none" : "block";
       if (boardStatus) boardStatus.textContent = "Local leaderboard. Live scores are unavailable right now.";
-      board.forEach(function (entry, idx) {
+      board.forEach(function (entry) {
         var li = document.createElement("li");
         var name = document.createElement("span");
         name.textContent = entry.name + " ";
         var pts = document.createElement("span");
         pts.className = "pts";
         pts.textContent = entry.score + " pts";
-        li.appendChild(document.createTextNode((idx + 1) + ". "));
         li.appendChild(name);
         li.appendChild(pts);
         boardEl.appendChild(li);

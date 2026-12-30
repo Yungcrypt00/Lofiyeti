@@ -153,11 +153,10 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         }
         boardEl.innerHTML = "";
         if (emptyEl) emptyEl.style.display = entries.length ? "none" : "";
-        entries.forEach(function (entry, index) {
+        entries.forEach(function (entry) {
           var li = document.createElement("li");
           var name = document.createElement("span");
           name.textContent = entry.name + " ";
-          li.appendChild(document.createTextNode((index + 1) + ". "));
           li.appendChild(name);
 
           var extraText = formatExtra(entry);
