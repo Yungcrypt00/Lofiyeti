@@ -11,7 +11,9 @@ var YETI_LEADERBOARD_MAX_NAME = 18;
 /* Exact pre-binding live entries (name|score|ts), snapshotted 2026-12-30
    before score-to-owner binding shipped. Only these unbound entries may
    display. Any later score without a matching owner deviceId is hidden,
-   so backdating a fake legacy score does not work. */
+   so backdating a fake legacy score does not work. Jack 705 added after
+   audit: claimed username, score posted from old cached code with no
+   deviceId, while his Dash score from the same device is bound. */
 var YETI_LEGACY_ENTRIES = {
   "cipher|435|1798501118084": true,
   "nex vold|430|1798501142674": true,
@@ -21,7 +23,8 @@ var YETI_LEGACY_ENTRIES = {
   "yung|90|1798630927530": true,
   "simonelisha6|350|1798651322386": true,
   "yung|735|1798651472625": true,
-  "yung|785|1798651584183": true
+  "yung|785|1798651584183": true,
+  "jack|705|1798652575730": true
 };
 
 function yetiNameKey(name) {
