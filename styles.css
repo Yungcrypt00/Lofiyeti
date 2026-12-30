@@ -160,3 +160,7 @@ footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 2
 }
 a.switch-link:hover { border-color: var(--sui); }
 .switch-link.active { background: linear-gradient(135deg, var(--sui-2), var(--sui)); color: #04122a; border-color: transparent; }
+
+.username-row { margin-top: 8px; }
+.username-claim-btn { width: 100%; }
+.username-status { min-height: 1.2em; }

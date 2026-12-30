@@ -183,3 +183,7 @@ a.switch-link:hover { border-color: var(--sui); }
   .touch-controls button { min-width: 82px; padding: 12px 12px; }
   .stat { min-width: 58px; }
 }
+
+.username-row { margin-top: 8px; }
+.username-claim-btn { width: 100%; }
+.username-status { min-height: 1.2em; }

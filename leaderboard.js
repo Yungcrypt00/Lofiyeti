@@ -62,10 +62,28 @@ function yetiEntryKey(entry) {
 }
 
 function yetiSortEntries(entries) {
-  return entries.slice().sort(function (a, b) {
-    return b.score - a.score || (a.ts || 0) - (b.ts || 0) ||
-      a.name.localeCompare(b.name);
-  }).slice(0, 10);
+  var bestByName = {};
+  (entries || []).forEach(function (entry) {
+    var key = String(entry.name || "").toLowerCase();
+    var current = bestByName[key];
+    if (!current || entry.score > current.score ||
+        (entry.score === current.score && (entry.ts || 0) < (current.ts || 0))) {
+      bestByName[key] = entry;
+    }
+  });
+  return Object.keys(bestByName).map(function (key) { return bestByName[key]; })
+    .sort(function (a, b) {
+      return b.score - a.score || (a.ts || 0) - (b.ts || 0) ||
+        a.name.localeCompare(b.name);
+    }).slice(0, 10);
+}
+
+function yetiValidateUsername(name) {
+  var clean = String(name == null ? "" : name).trim();
+  if (!/^[A-Za-z0-9_]{3,18}$/.test(clean)) {
+    return { ok: false, error: "Use 3 to 18 letters, numbers or underscores. No spaces." };
+  }
+  return { ok: true, displayName: clean, normalized: clean.toLowerCase() };
 }
 
 function yetiMergeEntries(liveEntries, localEntries) {
@@ -97,7 +115,8 @@ var YetiLeaderboardLogic = {
   escapeHtml: yetiEscapeHtml,
   normalizeEntry: yetiNormalizeEntry,
   mergeEntries: yetiMergeEntries,
-  sortEntries: yetiSortEntries
+  sortEntries: yetiSortEntries,
+  validateUsername: yetiValidateUsername
 };
 
 if (typeof module !== "undefined" && module.exports) {
@@ -175,7 +194,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
           ? window.firebase.app()
           : window.firebase.initializeApp(config);
         scoresRef = window.firebase.database(app).ref("yetiScores/" + game);
-        scoresRef.orderByChild("score").limitToLast(10).on("value", function (snapshot) {
+        scoresRef.orderByChild("score").limitToLast(50).on("value", function (snapshot) {
           var entries = [];
           snapshot.forEach(function (child) {
             entries.push(child.val());
@@ -195,7 +214,13 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         isLive: isLive,
         refreshLocal: render,
         submit: function (name, score, ts) {
-          var cleanName = yetiSanitizeName(name);
+          var registered = window.YetiUsername ? window.YetiUsername.getRegistered() : null;
+          if (!registered) {
+            if (window.YetiUsername) window.YetiUsername.promptRegister();
+            render();
+            return Promise.resolve(false);
+          }
+          var cleanName = registered.displayName;
           var cleanScore = yetiSanitizeScore(score);
           var cleanTs = Number(ts);
           if (!scoresRef || cleanScore === null) {
@@ -217,4 +242,149 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       };
     }
   };
+
+  /* Unique username registration. Claims live under
+     yetiScores/usernames/{normalized} so the existing database rules
+     (yetiScores read/write) already cover them. A Firebase transaction
+     makes the claim atomic: first device wins, case-insensitive. */
+  window.YetiUsername = (function () {
+    var LS_DEVICE = "yeti-device-id";
+    var LS_USER = "yeti-username";
+    var db = null;
+    var inputEl = null;
+    var statusEl = null;
+    var buttonEl = null;
+
+    function deviceId() {
+      var id = null;
+      try { id = localStorage.getItem(LS_DEVICE); } catch (e) {}
+      if (!id) {
+        id = "dev-" + Date.now().toString(36) + "-" +
+          Math.random().toString(36).slice(2, 12) +
+          Math.random().toString(36).slice(2, 12);
+        try { localStorage.setItem(LS_DEVICE, id); } catch (e) {}
+      }
+      return id;
+    }
+    function getRegistered() {
+      try {
+        var raw = JSON.parse(localStorage.getItem(LS_USER) || "null");
+        if (raw && raw.displayName && raw.normalized) return raw;
+      } catch (e) {}
+      return null;
+    }
+    function setRegistered(user) {
+      try {
+        if (user) localStorage.setItem(LS_USER, JSON.stringify(user));
+        else localStorage.removeItem(LS_USER);
+      } catch (e) {}
+    }
+    function database() {
+      if (db) return db;
+      var config = window.YETI_FIREBASE_CONFIG;
+      if (!config || !window.firebase) return null;
+      var app = window.firebase.apps && window.firebase.apps.length
+        ? window.firebase.app()
+        : window.firebase.initializeApp(config);
+      db = window.firebase.database(app);
+      return db;
+    }
+    function setStatus(text) { if (statusEl) statusEl.textContent = text; }
+    function refreshUi() {
+      var reg = getRegistered();
+      if (inputEl && reg && document.activeElement !== inputEl) {
+        inputEl.value = reg.displayName;
+      }
+      if (buttonEl) buttonEl.textContent = reg ? "Change username" : "Claim username";
+      if (reg) setStatus("Registered as " + reg.displayName + ". This name is yours on this device.");
+      else setStatus("Claim a unique username to post scores. One name, one player.");
+    }
+    function claim(rawName) {
+      var check = yetiValidateUsername(rawName);
+      if (!check.ok) { setStatus(check.error); return Promise.resolve(false); }
+      var databaseRef = database();
+      if (!databaseRef) { setStatus("Live registration is unavailable right now. Check connection and retry."); return Promise.resolve(false); }
+      var myDevice = deviceId();
+      var previous = getRegistered();
+      if (buttonEl) buttonEl.disabled = true;
+      setStatus("Checking if " + check.displayName + " is available...");
+      var ref = databaseRef.ref("yetiScores/usernames/" + check.normalized);
+      return ref.transaction(function (current) {
+        if (current === null || current.deviceId === myDevice) {
+          return {
+            displayName: check.displayName,
+            deviceId: myDevice,
+            createdAt: (current && current.createdAt) || Date.now()
+          };
+        }
+        return undefined; /* abort: taken by another device */
+      }).then(function (result) {
+        var value = result.snapshot && result.snapshot.val();
+        if (result.committed && value && value.deviceId === myDevice) {
+          setRegistered({ displayName: check.displayName, normalized: check.normalized });
+          if (previous && previous.normalized !== check.normalized) {
+            var oldRef = databaseRef.ref("yetiScores/usernames/" + previous.normalized);
+            oldRef.transaction(function (current) {
+              if (current && current.deviceId === myDevice) return null;
+              return undefined;
+            }).catch(function () {});
+          }
+          refreshUi();
+          setStatus("Registered as " + check.displayName + ". This name is yours on this device.");
+          return true;
+        }
+        setStatus(check.displayName + " is already taken by another player. Pick a different name.");
+        return false;
+      }).catch(function () {
+        setStatus("Registration failed. Check connection and try again.");
+        return false;
+      }).then(function (ok) {
+        if (buttonEl) buttonEl.disabled = false;
+        return ok;
+      });
+    }
+    function promptRegister() {
+      refreshUi();
+      setStatus("Claim a unique username first, then your score can post to the live leaderboard.");
+      if (inputEl) { inputEl.focus(); inputEl.scrollIntoView({ block: "center" }); }
+    }
+    function init() {
+      inputEl = document.getElementById("player-name");
+      if (!inputEl || document.getElementById("claim-username-btn")) return;
+      var label = document.querySelector('label[for="player-name"]');
+      if (label) label.textContent = "Unique username";
+      inputEl.placeholder = "e.g. Cipher";
+      inputEl.setAttribute("pattern", "[A-Za-z0-9_]{3,18}");
+      var row = document.createElement("div");
+      row.className = "username-row";
+      buttonEl = document.createElement("button");
+      buttonEl.id = "claim-username-btn";
+      buttonEl.type = "button";
+      buttonEl.className = "ghost username-claim-btn";
+      statusEl = document.createElement("p");
+      statusEl.id = "username-status";
+      statusEl.className = "feedback username-status";
+      statusEl.setAttribute("aria-live", "polite");
+      inputEl.parentNode.insertBefore(row, inputEl.nextSibling);
+      row.appendChild(buttonEl);
+      row.parentNode.insertBefore(statusEl, row.nextSibling);
+      buttonEl.addEventListener("click", function () { claim(inputEl.value); });
+      inputEl.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") { event.preventDefault(); claim(inputEl.value); }
+      });
+      var reg = getRegistered();
+      if (reg) inputEl.value = reg.displayName;
+      refreshUi();
+    }
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", init);
+    } else { init(); }
+    return {
+      getRegistered: getRegistered,
+      claim: claim,
+      promptRegister: promptRegister,
+      validate: yetiValidateUsername,
+      deviceId: deviceId
+    };
+  })();
 }
