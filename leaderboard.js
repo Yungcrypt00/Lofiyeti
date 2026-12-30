@@ -8,6 +8,60 @@
 var YETI_LEADERBOARD_MAX_SCORE = 1000000;
 var YETI_LEADERBOARD_MAX_NAME = 18;
 
+/* Exact pre-binding live entries (name|score|ts), snapshotted 2026-12-30
+   before score-to-owner binding shipped. Only these unbound entries may
+   display. Any later score without a matching owner deviceId is hidden,
+   so backdating a fake legacy score does not work. */
+var YETI_LEGACY_ENTRIES = {
+  "cipher|435|1798501118084": true,
+  "nex vold|430|1798501142674": true,
+  "cipher|740|1798621779379": true,
+  "dammy|760|1798623282982": true,
+  "cipher|735|1798627765363": true,
+  "yung|90|1798630927530": true,
+  "simonelisha6|350|1798651322386": true,
+  "yung|735|1798651472625": true,
+  "yung|785|1798651584183": true
+};
+
+function yetiNameKey(name) {
+  return String(name == null ? "" : name).trim().toLowerCase();
+}
+function yetiCompactNameKey(name) {
+  return yetiNameKey(name).replace(/[^a-z0-9_]/g, "");
+}
+function yetiIsLegacyEntry(entry) {
+  if (!entry || entry.deviceId) return false;
+  return !!YETI_LEGACY_ENTRIES[yetiNameKey(entry.name) + "|" + entry.score + "|" + entry.ts];
+}
+/* A live score counts only when bound to the device that owns the claimed
+   username, or when it is an exact pre-binding legacy entry. Legacy names
+   are reserved in the claim flow, so nobody can claim Dammy and inherit
+   the 760. Cipher claimed before binding, so his legacy entries stay. */
+function yetiIsBoundEntry(entry, usernames) {
+  if (!entry) return false;
+  if (entry.deviceId) {
+    var claim = (usernames || {})[yetiNameKey(entry.name)];
+    return !!(claim && claim.deviceId && claim.deviceId === entry.deviceId);
+  }
+  return yetiIsLegacyEntry(entry);
+}
+function yetiFilterBoundEntries(entries, usernames) {
+  return (entries || []).filter(function (entry) {
+    return yetiIsBoundEntry(entry, usernames);
+  });
+}
+/* Reserved when a name already has legacy (or other-device bound) scores
+   but no claim. Claiming it would look like inheriting that position. */
+function yetiIsReservedName(normalized, scoreEntries, usernames, myDevice) {
+  if ((usernames || {})[normalized]) return false;
+  return (scoreEntries || []).some(function (entry) {
+    if (!entry || yetiCompactNameKey(entry.name) !== normalized) return false;
+    if (!entry.deviceId) return true;
+    return entry.deviceId !== myDevice;
+  });
+}
+
 function yetiSanitizeName(name) {
   var clean = String(name == null ? "" : name)
     .replace(/[<>&"'`]/g, "")
@@ -46,6 +100,9 @@ function yetiNormalizeEntry(entry, source) {
     ts: Math.floor(ts),
     source: source || entry.source || "local"
   };
+  if (typeof entry.deviceId === "string" && entry.deviceId) {
+    normalized.deviceId = entry.deviceId.slice(0, 80);
+  }
   ["combo", "meters", "coins"].forEach(function (key) {
     var value = Number(entry[key]);
     if (isFinite(value) && value >= 0) normalized[key] = Math.floor(value);
@@ -86,10 +143,13 @@ function yetiValidateUsername(name) {
   return { ok: true, displayName: clean, normalized: clean.toLowerCase() };
 }
 
-function yetiMergeEntries(liveEntries, localEntries) {
+function yetiMergeEntries(liveEntries, localEntries, usernames) {
   var seen = {};
   var merged = [];
-  (liveEntries || []).forEach(function (entry) {
+  var boundLive = usernames === undefined
+    ? (liveEntries || [])
+    : yetiFilterBoundEntries(liveEntries || [], usernames || {});
+  boundLive.forEach(function (entry) {
     var normalized = yetiNormalizeEntry(entry, "live");
     if (!normalized) return;
     var key = yetiEntryKey(normalized);
@@ -100,6 +160,8 @@ function yetiMergeEntries(liveEntries, localEntries) {
   (localEntries || []).forEach(function (entry) {
     var normalized = yetiNormalizeEntry(entry, "local");
     if (!normalized) return;
+    if (usernames !== undefined && normalized.deviceId &&
+        !yetiIsBoundEntry(normalized, usernames || {})) return;
     var key = yetiEntryKey(normalized);
     if (seen[key]) return;
     seen[key] = true;
@@ -116,7 +178,13 @@ var YetiLeaderboardLogic = {
   normalizeEntry: yetiNormalizeEntry,
   mergeEntries: yetiMergeEntries,
   sortEntries: yetiSortEntries,
-  validateUsername: yetiValidateUsername
+  validateUsername: yetiValidateUsername,
+  isLegacyEntry: yetiIsLegacyEntry,
+  isBoundEntry: yetiIsBoundEntry,
+  filterBoundEntries: yetiFilterBoundEntries,
+  isReservedName: yetiIsReservedName,
+  nameKey: yetiNameKey,
+  compactNameKey: yetiCompactNameKey
 };
 
 if (typeof module !== "undefined" && module.exports) {
@@ -138,6 +206,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       var getLocalEntries = options.getLocalEntries || function () { return []; };
       var formatExtra = options.formatExtra || function () { return ""; };
       var liveEntries = null;
+      var usernames = null;
       var scoresRef = null;
 
       function isLive() {
@@ -145,7 +214,8 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       }
 
       function render() {
-        var entries = yetiMergeEntries(liveEntries || [], getLocalEntries());
+        var entries = yetiMergeEntries(liveEntries || [], getLocalEntries(),
+          liveEntries === null ? undefined : (usernames || {}));
         if (statusEl) {
           statusEl.textContent = isLive()
             ? "Live global leaderboard, updated in real time."
@@ -193,6 +263,10 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
           ? window.firebase.app()
           : window.firebase.initializeApp(config);
         scoresRef = window.firebase.database(app).ref("yetiScores/" + game);
+        window.firebase.database(app).ref("yetiScores/usernames").on("value", function (snapshot) {
+          usernames = snapshot.val() || {};
+          render();
+        }, function () { usernames = usernames || {}; });
         scoresRef.orderByChild("score").limitToLast(50).on("value", function (snapshot) {
           var entries = [];
           snapshot.forEach(function (child) {
@@ -230,7 +304,8 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
           return scoresRef.push({
             name: cleanName,
             score: cleanScore,
-            ts: Math.floor(cleanTs)
+            ts: Math.floor(cleanTs),
+            deviceId: window.YetiUsername.deviceId()
           }).then(function () {
             return true;
           }).catch(function () {
@@ -308,16 +383,41 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       if (buttonEl) buttonEl.disabled = true;
       setStatus("Checking if " + check.displayName + " is available...");
       var ref = databaseRef.ref("yetiScores/usernames/" + check.normalized);
-      return ref.transaction(function (current) {
-        if (current === null || current.deviceId === myDevice) {
-          return {
-            displayName: check.displayName,
-            deviceId: myDevice,
-            createdAt: (current && current.createdAt) || Date.now()
-          };
+      return Promise.all([
+        ref.once("value"),
+        databaseRef.ref("yetiScores/flurry").once("value"),
+        databaseRef.ref("yetiScores/dash").once("value"),
+        databaseRef.ref("yetiScores/usernames").once("value")
+      ]).then(function (snaps) {
+        var existing = snaps[0].val();
+        if (existing && existing.deviceId === myDevice) return true;
+        if (existing) {
+          setStatus(check.displayName + " is already taken by another player. Pick a different name.");
+          return false;
         }
-        return undefined; /* abort: taken by another device */
+        var scoreEntries = [];
+        [snaps[1], snaps[2]].forEach(function (snap) {
+          snap.forEach(function (child) { scoreEntries.push(child.val()); });
+        });
+        if (yetiIsReservedName(check.normalized, scoreEntries, snaps[3].val() || {}, myDevice)) {
+          setStatus(check.displayName + " is reserved from the early leaderboard and cannot be claimed. Pick a different name.");
+          return false;
+        }
+        return true;
+      }).then(function (allowed) {
+        if (!allowed) return { committed: false, snapshot: null, blocked: true };
+        return ref.transaction(function (current) {
+          if (current === null || current.deviceId === myDevice) {
+            return {
+              displayName: check.displayName,
+              deviceId: myDevice,
+              createdAt: (current && current.createdAt) || Date.now()
+            };
+          }
+          return undefined; /* abort: taken by another device */
+        });
       }).then(function (result) {
+        if (result.blocked) return false;
         var value = result.snapshot && result.snapshot.val();
         if (result.committed && value && value.deviceId === myDevice) {
           setRegistered({ displayName: check.displayName, normalized: check.normalized });
