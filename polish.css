@@ -1,0 +1,27 @@
+/* Yeti Arcade polish layer */
+:root{--gold:#ffd166;--silver:#dbeafe;--bronze:#f0b27a}
+body{-webkit-tap-highlight-color:transparent;text-rendering:optimizeLegibility}
+.shell{padding-bottom:calc(36px + env(safe-area-inset-bottom))}
+.topbar{position:sticky;top:0;z-index:20;padding:10px 0;background:linear-gradient(180deg,rgba(7,20,38,.94),rgba(7,20,38,.78));backdrop-filter:blur(12px);border-radius:0 0 18px 18px}
+.brand-mark{box-shadow:0 0 0 2px rgba(191,230,255,.55),0 12px 32px rgba(77,162,255,.55)}
+.arcade-hub{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
+.hub-card{display:block;padding:14px 16px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(145deg,rgba(77,162,255,.18),rgba(255,255,255,.05));color:var(--text);text-decoration:none;transition:transform .15s,border-color .15s}
+.hub-card:hover,.hub-card:focus-visible{transform:translateY(-2px);border-color:var(--sui-2);outline:none}
+.hub-card strong{display:block;font-size:17px}.hub-card span{color:var(--muted);font-size:13px;line-height:1.4}
+.hub-card.active{background:linear-gradient(135deg,var(--sui-2),var(--sui));color:#04122a}.hub-card.active span{color:#17365f}
+.game-wrap{box-shadow:0 24px 60px rgba(0,0,0,.5),0 0 0 1px rgba(111,227,255,.12),0 0 42px rgba(77,162,255,.18)}
+.card{content-visibility:auto;contain-intrinsic-size:auto 220px;box-shadow:0 14px 36px rgba(0,0,0,.22)}
+.leaderboard{list-style:none;padding-left:0;counter-reset:rank}
+.leaderboard li{counter-increment:rank;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px}
+.leaderboard li:nth-child(odd){background:rgba(255,255,255,.045)}
+.leaderboard li::before{content:counter(rank);flex:0 0 26px;height:26px;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.1);font-weight:800;font-size:13px;color:var(--text)}
+.leaderboard li:nth-child(1)::before{background:var(--gold);color:#3a2700}
+.leaderboard li:nth-child(2)::before{background:var(--silver);color:#17365f}
+.leaderboard li:nth-child(3)::before{background:var(--bronze);color:#3a1d00}
+.leaderboard .pts{margin-left:auto;float:none}
+.sui-leaderboard li{justify-content:flex-start}
+.card:has(.sui-leaderboard){border-color:rgba(111,227,255,.45);background:linear-gradient(160deg,rgba(77,162,255,.16),rgba(255,255,255,.04))}
+button,.switch-link,.hub-card{touch-action:manipulation}
+.primary,.ghost,.switch-link{min-height:48px}
+@media(max-width:640px){.arcade-hub{grid-template-columns:1fr 1fr;gap:8px}.hub-card{padding:12px}.hub-card strong{font-size:15px}.topbar{gap:8px}.hud{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}.stat{min-width:0}.panel{max-height:92%}.below{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.hub-card{transition:none}}
